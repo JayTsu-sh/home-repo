@@ -21,6 +21,12 @@ def github_prs(repo, base):
         return None
 
 
+def changed_paths(repo, left, right):
+    raw = git(repo, "diff", "--no-relative", "--ignore-submodules=none", "--no-renames",
+              "--name-only", "-z", left, right, "--")
+    return set(raw.split("\0")) - {""}
+
+
 def compare(repo, base, ref, tip, history):
     ahead, behind = map(int, git(repo, "rev-list", "--left-right", "--count",
                                  tip + "..." + base).split())
@@ -41,10 +47,8 @@ def compare(repo, base, ref, tip, history):
         row["evidence"] = "ambiguous_or_unrelated"
         return row
     row["fork"] = bases[0]
-    paths = set(git(repo, "diff", "--no-renames", "--name-only", "-z",
-                    bases[0], tip, "--").split("\0")) - {""}
-    different = set(git(repo, "diff", "--no-renames", "--name-only", "-z",
-                        base, tip, "--").split("\0"))
+    paths = changed_paths(repo, bases[0], tip)
+    different = changed_paths(repo, base, tip)
     row["changed_paths"] = sorted(paths)
     row["different_paths"] = sorted(paths & different)
     patches = git(repo, "cherry", base, tip).splitlines()
@@ -69,7 +73,7 @@ def audit(repo, base_ref, github=None):
     result.update(base_ref=base_ref, base=base, branches=[],
                   shallow=git(repo, "rev-parse", "--is-shallow-repository").strip() == "true")
     history = {}
-    for line in git(repo, "log", "--format=%T %H", base).splitlines():
+    for line in git(repo, "log", "--first-parent", "--format=%T %H", base).splitlines():
         tree, commit = line.split()
         history.setdefault(tree, commit)
     prs = None

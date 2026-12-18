@@ -6,8 +6,11 @@ import subprocess
 
 
 def git(repo, *args):
-    cmd = ["git", "--no-optional-locks", "-C", os.fspath(repo), *args]
-    return os.fsdecode(subprocess.check_output(cmd, stdin=subprocess.DEVNULL))
+    # Hooks may export another worktree's index or object database.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="", GIT_TERMINAL_PROMPT="0")
+    cmd = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", os.fspath(repo), *args]
+    return os.fsdecode(subprocess.check_output(cmd, stdin=subprocess.DEVNULL, env=env))
 
 
 def inspect_tree(tree):

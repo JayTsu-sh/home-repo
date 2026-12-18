@@ -1,12 +1,13 @@
 """Run with python3 -B test_audit.py. No GitHub or existing repository required."""
 from pathlib import Path
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from branch_audit import audit, github_prs
-from worktree_audit import git, inventory
+from worktree_audit import inventory
 
 
 class AuditTests(unittest.TestCase):
@@ -16,7 +17,9 @@ class AuditTests(unittest.TestCase):
         self.root = Path(directory.name)
         self.repo = self.root / "repo"
         self.repo.mkdir()
-        env = patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
+        isolated = {key: val for key, val in os.environ.items() if not key.startswith("GIT_")}
+        isolated.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        env = patch.dict(os.environ, isolated, clear=True)
         env.start()
         self.addCleanup(env.stop)
         self.run_git("init", "-q", "-b", "main")
@@ -25,7 +28,7 @@ class AuditTests(unittest.TestCase):
         self.commit(".gitignore", "cache/\n")
 
     def run_git(self, *args):
-        return git(self.repo, *args).strip()
+        return subprocess.check_output(["git", "-C", str(self.repo), *args], text=True).strip()
 
     def commit(self, name, content):
         (self.repo / name).write_text(content)
@@ -96,6 +99,34 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(row["evidence"], "patch_equivalent")
         self.assertEqual(row["different_paths"], ["feature"])
         self.assertEqual(row["equivalent_patches"], [row["tip"]])
+
+    def test_side_branch_tree_discarded_by_merge(self):
+        self.run_git("switch", "-qc", "side")
+        self.commit("file", "discarded")
+        other = self.run_git("commit-tree", "HEAD^{tree}", "-p", "main", "-m", "independent")
+        self.run_git("branch", "topic", other)
+        self.run_git("switch", "-q", "main")
+        self.run_git("merge", "-s", "ours", "--no-ff", "-m", "keep main", "side")
+        row = next(r for r in audit(self.repo, "main")["branches"] if r["name"] == "topic")
+        self.assertNotIn("matching_tree_commit", row)
+        self.assertEqual(row["different_paths"], ["file"])
+
+    def test_relative_diff_config_cannot_hide_change(self):
+        self.run_git("config", "diff.relative", "true")
+        self.run_git("switch", "-qc", "topic")
+        self.commit("outside", "unique")
+        subdir = self.repo / "nested"
+        subdir.mkdir()
+        row = next(r for r in audit(subdir, "main")["branches"] if r["name"] == "topic")
+        self.assertEqual(row["different_paths"], ["outside"])
+
+    def test_exported_git_variables_do_not_redirect_inventory(self):
+        with patch.dict(os.environ, {"GIT_DIR": str(self.root / "missing"),
+                                    "GIT_WORK_TREE": str(self.root / "other"),
+                                    "GIT_INDEX_FILE": str(self.root / "wrong-index")}):
+            tree = inventory(self.repo)["worktrees"][0]
+        self.assertEqual(tree["tracked"], [])
+        self.assertTrue(self.repo.samefile(tree["worktree"]))
 
 
 if __name__ == "__main__":
