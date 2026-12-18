@@ -19,7 +19,7 @@
 - 外部依赖、取消和故障恢复见[故障恢复](docs/failure-recovery.md)。
 - 跨仓库联调、依赖升级及交付见[交付流程](docs/delivery.md)。
 - 代码审查与合入前检查见[架构审查](docs/architecture-review.md)。
-- PR 合并后清理工作树或缓存见[清理规则](docs/worktree-cleanup.md)。
+- 独立开发、历史分支审计、分批合入和收尾按 [branch-lifecycle](.agents/skills/branch-lifecycle/SKILL.md) 执行。每项任务复用自己的独立工作树，按功能核对主线并报告未交付内容。审计不授权推送或删除，清理前读[清理规则](docs/worktree-cleanup.md)。
 - 领域术语见[术语表](GLOSSARY.md)，项目专属规范和技能见[资料索引](docs/resources.md)。
 - 编写[规格](docs/templates/spec.md)、[设计](docs/templates/design.md)和[测试计划](docs/templates/test-plan.md)时选用对应模板。
 

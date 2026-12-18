@@ -1,0 +1,3 @@
+interface:
+  display_name: "Branch Lifecycle"
+  short_description: "Audit, ship and clean up Git branches and worktrees"
