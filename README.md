@@ -4,20 +4,6 @@
 
 从本仓库启动 Codex 或 Claude Code。Claude Code 通过 [CLAUDE.md](CLAUDE.md) 引用同一份指令。新建的共享技能放入 `.agents/skills/<名称>/SKILL.md`，跨仓库架构决策记录在 `docs/adr/`。项目专属资料保留在各自仓库。
 
-## 分支与工作树
-
-[branch-lifecycle](.agents/skills/branch-lifecycle/SKILL.md) 覆盖开发前检查、开工、合入、清理和收尾。可用 `$branch-lifecycle audit` 核对历史分支。审计脚本只读，判定功能价值仍需核对主线行为与测试。
-
-从其他项目启动 Codex 时，可以在本仓库根目录运行以下命令，让本机直接使用同一份技能。已有同名文件或目录时先检查其来源，命令不会替换已有入口。
-
-```sh
-skills_dir="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$skills_dir"
-ln -sT "$PWD/.agents/skills/branch-lifecycle" "$skills_dir/branch-lifecycle"
-```
-
-软链接依赖此检出目录和版本。项目独立启动时不会自动继承本仓库的 AGENTS.md，可显式调用技能或从这里启动。
-
 ## 共享工程规范
 
 | 要解决的问题 | 入口 |
