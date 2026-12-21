@@ -24,3 +24,7 @@
 - 编写[规格](docs/templates/spec.md)、[设计](docs/templates/design.md)和[测试计划](docs/templates/test-plan.md)时选用对应模板。
 
 依据实际影响范围验证，报告已验证的结果、未测环境和剩余风险。
+
+## Agent skills
+
+使用 Matt Pocock 工程技能时，读取 [Issue tracker](docs/agents/issue-tracker.md)、[Triage labels](docs/agents/triage-labels.md) 和 [Domain docs](docs/agents/domain.md)。跨仓库交付继续遵循本仓库共享工程规则及各目标项目规范。
